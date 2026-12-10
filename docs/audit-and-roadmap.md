@@ -1,7 +1,9 @@
 # Audit and roadmap
 
 Audit of the repository at commit `eadc1e8` (November 2026), followed by a scored roadmap.
-The architecture itself is described in `docs/architecture.md`.
+The architecture itself is described in `docs/architecture.md`. Status annotations were refreshed
+afterwards: item 5 (EDC16C BMW checksum) is done, and a first patch mechanism
+(`app/Ecu/Patches`, DDE4/DDE5 multimaps) plus ME9 support landed outside the roadmap.
 
 ## Top 10 risks
 
@@ -13,7 +15,7 @@ debt that blocks new platforms.
 | 1 | **Export without a checksum gate.** A version could be saved and downloaded with invalid checksums (correction unticked), or with no checksum module at all (EDC16C35 BMW, unknown files). Only the file name said `_NOCHK`. | `EcuFileController::saveVersion` | ECU that does not start after flashing. **Fixed in increment 1.** |
 | 2 | **Checksum code has no regression tests.** `Me7Checksum` (1,100 lines), `Edc15Checksum`, `Edc16Checksum`, `Edc17Checksum` were verified by hand against real files, but nothing in the repo proves it stays true. | `tests/` | A refactor silently breaks correction. **Harness added in increment 1; needs your files.** |
 | 3 | **Guessed map names drive automatic edits.** On files without a definition, Stage 1 acts on names the classifier guessed from value ranges. The EDC16C35 work found EGR hysteresis curves and ×1.0 factor tables in the torque-limiter group. | `DieselClassifier` → `MapRoles` → `Stage1Planner` | Wrong maps raised: engine damage or a file that behaves unpredictably. |
-| 4 | **EDC16C and EDC17 cannot be corrected, EDC16C not even checked.** `Edc16Checksum` only knows VAG EDC16U and is unverified; `Edc17Checksum` skips RSA and monitoring checksums. | `app/Ecu/Checksum` | Every BMW/PSA EDC16 and every EDC17 export depends on the flash tool. |
+| 4 | **EDC16C and EDC17 cannot be corrected, EDC16C not even checked.** `Edc16Checksum` only knows VAG EDC16U and is unverified; `Edc17Checksum` skips RSA and monitoring checksums. | `app/Ecu/Checksum` | Every BMW/PSA EDC16 and every EDC17 export depends on the flash tool. **EDC16C BMW fixed since (`Edc16cBmwChecksum`); PSA/Opel EDC16C and EDC17 still open.** |
 | 5 | **The audit trail is supplied by the browser.** `changed_maps` on a version is whatever the client sent; the server never diffed the bytes. | `saveVersion` | The record of what a customer file contains cannot be trusted. **Fixed in increment 1.** |
 | 6 | **ME7 RSA re-signing is not reproducible.** Like ME7Sum, it generates a new random key and replaces the modulus, so two corrections of the same file differ in ~256 bytes. | `Me7Checksum::rsaSign` | Byte diffs that cannot be explained or reproduced; clashes with "never silently change bytes". |
 | 7 | **Map definitions from the client are stored unvalidated.** `PATCH /files/{id}` accepts any `maps` array: no bounds on address, rows, cols or type. | `EcuFileController::update` | Out-of-range reads, memory exhaustion (rows × cols), corrupt definitions feeding Stage 1. **Fixed in increment 2.** |
@@ -54,7 +56,7 @@ Score = (career value × reliability gain) ÷ effort, each 1–5. Higher is bett
 | 2 | **Validate stored map definitions; debug off; audit log table** | 3 | 4 | 1 | **12.0** | Increment 2 (done). Risk 7. |
 | 3 | **Identification v2**: declarative signatures, file kind (full / calibration / EEPROM), calibration ID, explicit unknown path | 4 | 4 | 2 | **8.0** | Risk 8. Prerequisite for every new platform. |
 | 4 | **`role` field on maps + confidence gate for Stage 1** (no automatic edits on guessed names without confirmation) | 3 | 5 | 2 | **7.5** | Risk 3. |
-| 5 | **EDC16C (BMW) checksum module**, verify then correct | 5 | 5 | 4 | **6.3** | Risk 4. Needs stock + corrected pairs from you. |
+| 5 | **EDC16C (BMW) checksum module**, verify then correct | 5 | 5 | 4 | **6.3** | **Done** (`Edc16cBmwChecksum`, verified on SW `1037361878`). PSA/Opel EDC16C still open. |
 | 6 | **Sanity rules as an export step** (extend `TuneReview`: rail ceiling vs. duration axes, lambda/smoke vs. torque request, ignition bounds), severities shown in the gate | 3 | 4 | 2 | **6.0** | Builds on the review that exists. |
 | 7 | **Projects: customer → vehicle → stock read → v1 → v2**, parent chain, notes | 5 | 3 | 3 | **5.0** | Business backbone. |
 | 8 | **Log import and overlay** (ME7Logger CSV first, then diesel formats), cell hit counts, active limiter | 5 | 3 | 3 | **5.0** | Also validates the dyno estimate. |
@@ -66,9 +68,9 @@ Score = (career value × reliability gain) ÷ effort, each 1–5. Higher is bett
 | 14 | **EDC17 / MED17 module** (identification, layout, block checksums, RSA handling policy) | 5 | 3 | 5 | **3.0** | After 3 and 10; needs files. |
 | 15 | **Master/slave file workflow and reseller accounts** | 4 | 2 | 3 | **2.7** | After 7 and 11. |
 | 16 | **Hitachi M32R (Subaru) and Mercedes EDC15C0 modules** | 4 | 3 | 5 | **2.4** | After 3 and 10; needs files. |
-| 17 | **Firmware patch library**: hook signatures, free-space finder, relocation, verification | 5 | 2 | 5 | **2.0** | Highest brick risk. Only after fixtures, the gate and file kinds are solid. |
+| 17 | **Firmware patch library**: hook signatures, free-space finder, relocation, verification | 5 | 2 | 5 | **2.0** | Highest brick risk. Only after fixtures, the gate and file kinds are solid. A first mechanism exists: `Patches\CodePatch` + `PatchService` with hand-written DDE4/DDE5 cruise multimaps — not the full scope above. |
 
-Order of work: 1 → 2 → 3 → 4, then 5 and 6 while collecting fixture files, then 7 and 8.
+Order of work: 1 → 2 done, 5 done. Next: 3 → 4, then 6 while collecting fixture files, then 7 and 8.
 
 ## Open questions for the owner
 

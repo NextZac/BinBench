@@ -69,7 +69,11 @@ corrected by WinOLS or the flash tool: that pair is the strongest proof a module
 
 ## Known gaps
 
-- **EDC16C (BMW, PSA, Opel):** no module. Every export is unverified.
+- **EDC16C (PSA, Opel):** no module. Every export is unverified. (BMW EDC16C is covered by
+  `Edc16cBmwChecksum`, verified on SW `1037361878`.)
+- **BMW EDC16C data block:** the 64-byte signature at `0x8DFF00` is not covered by the block sum.
+  OBD programming may reject a modified code section even with correct sums; a BDM/boot-mode write
+  does not check it. Recorded in the module docblock.
 - **EDC16U (VAG):** verify only, and not yet confirmed on real files in this project.
 - **EDC17 / MED17:** block checksums verify only; RSA signature and monitoring checksums not covered.
 - **ME7 RSA re-signing** replaces the modulus with a freshly generated key (as ME7Sum does), so

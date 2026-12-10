@@ -21,6 +21,10 @@ dyno, Stage 1, review) does not need to change.
      `durationSets()`. For anything with a lookup-routine architecture, follow `Me7Family`
      (`Me7\LookupScanner` + `Me7\MapCatalog`).
    - `checksum(Bin)`: return a `ChecksumModule` or `null`. See `docs/checksums.md`.
+   - Optionally: a DTC locator (register the class in `Dtc\DtcService::LOCATORS`, keyed by family
+     id) and code patches (implement `Patches\CodePatch` — `familyId()` ties it to the family — and
+     register it in `Patches\PatchService::PATCHES`). See the DDE4/DDE5 cruise multimaps for
+     examples of both.
 
 3. **Register it** in `Analyzer::__construct()` (the list of family classes).
 
@@ -43,5 +47,8 @@ dyno, Stage 1, review) does not need to change.
 
 ## What a family does not have yet
 
-File kind (full flash, calibration-only, EEPROM), memory layout and patch hook points are not part
-of the contract. They are roadmap items 3 and 10 in `docs/audit-and-roadmap.md`.
+File kind (full flash, calibration-only, EEPROM) and memory layout are not part of the contract.
+They are roadmap items 3 and 10 in `docs/audit-and-roadmap.md`. Patch hook points are not a
+contract either, but `Patches\CodePatch` is a working de-facto per-family mechanism for known code
+patches (each patch declares `familyId()`, its status against a buffer, and its own map
+definitions); follow its shape until item 10 formalises it.
