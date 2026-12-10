@@ -10,7 +10,7 @@ use Illuminate\Http\JsonResponse;
 class DtcController extends Controller
 {
     /**
-     * Fault paths of the original file with their codes, settings and protection status. The editor
+     * Fault paths of the original file with their codes and settings. The editor
      * applies changes to its own buffer, so they go through undo, diff and checksum like map edits.
      */
     public function __invoke(EcuFile $file, DtcService $dtc): JsonResponse

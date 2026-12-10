@@ -3,37 +3,12 @@
 namespace App\Ecu\Dtc;
 
 /**
- * Names and groups OBD P-codes and decides which ones belong to emissions monitoring.
+ * Names and groups OBD P-codes.
  *
  * Codes are handled as stored by Bosch ECUs: the four hex digits of the P-code (P0301 = 0x0301).
- * Emissions-related codes (lambda/O2, catalyst, EGR, secondary air, EVAP, misfire and fuel-trim
- * monitors, particulate filter, NOx/SCR) are reported as protected: BinBench shows them but does
- * not switch them off, because doing so on a road vehicle defeats emissions controls.
  */
 class DtcCatalog
 {
-    /** VAG manufacturer ranges (P1xxx) that only mean "emissions" on VAG software. */
-    private const VAG_RANGES = [[0x1102, 0x1199], [0x1400, 0x1450]];
-
-    /** Ranges of emissions-related codes, inclusive, as stored hex values. */
-    private const EMISSION_RANGES = [
-        [0x0030, 0x0064, 'Oxygen sensor heater'],
-        [0x0130, 0x0167, 'Oxygen sensor'],
-        [0x0170, 0x0175, 'Fuel trim (mixture adaptation)'],
-        [0x0300, 0x0312, 'Misfire monitor'],
-        [0x0400, 0x0459, 'EGR / secondary air / catalyst / EVAP'],
-        [0x0465, 0x0479, 'EVAP purge / exhaust pressure'],
-        [0x0486, 0x0499, 'EGR / EVAP / secondary air'],
-        [0x1102, 0x1199, 'Oxygen sensor / mixture (manufacturer)'],
-        [0x1400, 0x1450, 'EGR / EVAP / secondary air (manufacturer)'],
-        [0x2000, 0x20FF, 'Exhaust after-treatment (catalyst, DPF, NOx, SCR)'],
-        [0x2177, 0x2198, 'Mixture / oxygen sensor'],
-        [0x2200, 0x2214, 'NOx sensor'],
-        [0x2237, 0x2270, 'Oxygen sensor'],
-        [0x2400, 0x24FF, 'EVAP / EGR / DPF / secondary air'],
-        [0x2A00, 0x2A07, 'Oxygen sensor'],
-    ];
-
     /** Short descriptions for common generic codes (BinBench's own wording). */
     private const NAMES = [
         0x0087 => 'Fuel rail pressure too low',
@@ -170,26 +145,17 @@ class DtcCatalog
     }
 
     /**
-     * Description, system group and whether the code is emissions-related.
+     * Description and system group.
      *
-     * @return array{code: string, name: string, system: string, emission: bool, emissionReason: ?string}
+     * @return array{code: string, name: string, system: string}
      */
-    public static function describe(int $code, bool $vagCodes = true): array
+    public static function describe(int $code): array
     {
-        $reason = self::emissionReason($code, $vagCodes);
-
         return [
             'code' => self::format($code),
             'name' => self::NAMES[$code] ?? (($code & 0x3FFF) >= 0x1000 && ($code & 0x3FFF) < 0x2000 || ($code & 0x3FFF) >= 0x3000 ? 'Manufacturer-specific code' : self::system($code)),
             'system' => self::system($code),
-            'emission' => $reason !== null,
-            'emissionReason' => $reason,
         ];
-    }
-
-    public static function isEmission(int $code, bool $vagCodes = true): bool
-    {
-        return self::emissionReason($code, $vagCodes) !== null;
     }
 
     /**
@@ -217,37 +183,6 @@ class DtcCatalog
         }
 
         return [];
-    }
-
-    /**
-     * Why a code is emissions-related, or null. $vagCodes applies the VAG meaning of P1xxx codes.
-     */
-    public static function emissionReason(int $code, bool $vagCodes = true): ?string
-    {
-        if ($code >= 0x4000 || self::isUnused($code)) {
-            return null;
-        }
-        foreach (self::EMISSION_RANGES as [$from, $to, $what]) {
-            if (! $vagCodes && self::inVagRange($code)) {
-                continue;
-            }
-            if ($code >= $from && $code <= $to) {
-                return $what;
-            }
-        }
-
-        return null;
-    }
-
-    private static function inVagRange(int $code): bool
-    {
-        foreach (self::VAG_RANGES as [$from, $to]) {
-            if ($code >= $from && $code <= $to) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /** Broad system group from the code's range. */

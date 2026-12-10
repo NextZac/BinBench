@@ -4,7 +4,7 @@
             <div class="min-w-0">
                 <h2 class="text-[14px] font-semibold">Fault codes</h2>
                 <p class="text-[11px] text-muted">
-                    <template v-if="dtc?.available">{{ dtc.paths.length }} fault paths · {{ counts.off + counts.hidden }} switched off or hidden · {{ counts.protected }} locked (emissions)</template>
+                    <template v-if="dtc?.available">{{ dtc.paths.length }} fault paths · {{ counts.off + counts.hidden }} switched off or hidden</template>
                     <template v-else>What the ECU reports, stores and lights the warning lamp for.</template>
                 </p>
             </div>
@@ -66,16 +66,12 @@
                                     </div>
                                 </td>
                                 <td class="py-1.5 pr-3">
-                                    <span v-if="row.path.protected" class="status text-muted" :title="`Emissions monitoring (${row.path.protectedReason}): read-only`"><Icon name="alert" :size="12" />locked</span>
-                                    <span v-else class="status" :class="stateClass[row.state]">{{ stateLabel[row.state] }}</span>
+                                    <span class="status" :class="stateClass[row.state]">{{ stateLabel[row.state] }}</span>
                                 </td>
                                 <td class="py-1 pr-3 text-right whitespace-nowrap">
-                                    <template v-if="!row.path.protected">
-                                        <button class="btn btn-sm" :disabled="row.state === 'hidden' || row.state === 'off' || !row.codes.length" title="Stop this path reporting a P-code to scan tools. The ECU still reacts to the fault." @click="hide(row.path)">Hide code</button>
-                                        <button class="btn btn-sm ml-1" :disabled="!row.canSwitchOff || row.state === 'off'" :title="row.canSwitchOff ? 'Hide the code and set the path’s class/enable fields to their off values' : 'No off value known for this path’s fields'" @click="switchOff(row.path)">Switch off</button>
-                                        <button class="btn btn-quiet btn-sm ml-1" :disabled="row.state === 'active'" title="Put the original values back" @click="restore(row.path)"><Icon name="reset" :size="12" /></button>
-                                    </template>
-                                    <span v-else class="text-[11px] text-muted">{{ row.path.protectedReason }}</span>
+                                    <button class="btn btn-sm" :disabled="row.state === 'hidden' || row.state === 'off' || !row.codes.length" title="Stop this path reporting a P-code to scan tools. The ECU still reacts to the fault." @click="hide(row.path)">Hide code</button>
+                                    <button class="btn btn-sm ml-1" :disabled="!row.canSwitchOff || row.state === 'off'" :title="row.canSwitchOff ? 'Hide the code and set the path’s class/enable fields to their off values' : 'No off value known for this path’s fields'" @click="switchOff(row.path)">Switch off</button>
+                                    <button class="btn btn-quiet btn-sm ml-1" :disabled="row.state === 'active'" title="Put the original values back" @click="restore(row.path)"><Icon name="reset" :size="12" /></button>
                                 </td>
                             </tr>
                             <tr v-if="open === row.path.index" class="border-b border-line/60 bg-panel">
@@ -123,7 +119,6 @@ const filters = [
     { id: 'all', label: 'All' },
     { id: 'active', label: 'Active' },
     { id: 'changed', label: 'Changed' },
-    { id: 'locked', label: 'Locked' },
 ];
 const stateLabel = { active: 'active', hidden: 'code hidden', off: 'switched off', modified: 'changed' };
 const stateClass = { active: 'text-muted', hidden: 'text-mod', off: 'text-mod', modified: 'text-mod' };
@@ -186,7 +181,6 @@ const rows = computed(() => {
 const counts = computed(() => ({
     off: rows.value.filter((r) => r.state === 'off').length,
     hidden: rows.value.filter((r) => r.state === 'hidden').length,
-    protected: rows.value.filter((r) => r.path.protected).length,
 }));
 
 const shown = computed(() => {
@@ -194,7 +188,6 @@ const shown = computed(() => {
     return rows.value.filter((r) => {
         if (filter.value === 'active' && r.state !== 'active') return false;
         if (filter.value === 'changed' && r.state === 'active') return false;
-        if (filter.value === 'locked' && !r.path.protected) return false;
         if (!q) return true;
         return r.codes.some((c) => c.toLowerCase().includes(q)) || r.name.toLowerCase().includes(q) || r.system.toLowerCase().includes(q);
     });
@@ -209,12 +202,10 @@ function write(entries) {
 }
 
 function hide(path) {
-    if (path.protected) return;
     write(path.codes.filter(used).map((c) => ({ address: c.address, size: dtc.value.codeSize, value: 0 })));
 }
 
 function switchOff(path) {
-    if (path.protected) return;
     write([
         ...path.codes.filter(used).map((c) => ({ address: c.address, size: dtc.value.codeSize, value: 0 })),
         ...path.fields.filter((f) => f.offValue !== f.value).map((f) => ({ address: f.address, size: f.size, value: f.offValue })),
