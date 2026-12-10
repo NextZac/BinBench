@@ -12,9 +12,9 @@ State of BinBench on 2026-12-10. Read this first, then `docs/architecture.md` an
 
 ## Repository state
 
-- `main` is at `72d887f` (PR #8); local and GitHub are level.
-- Tests: 183 run, 177 pass, 5 skipped, 1 fails (`tests/Unit/DtcServiceTest.php`). That failure
-  follows from owner commits `42672d3` and `c8be8d5`; the owner decides what happens with it.
+- `main` is at `e546275`, two commits ahead of `origin/main` (docs refresh and the emissions
+  blockout removal); push when ready.
+- Tests: 179 run, 174 pass, 5 skipped, 0 fail.
 - `gh` is not installed on the owner's Mac: open pull requests from the GitHub compare page.
 - Golden fixtures: real dumps in `test-fixtures/` with a local `manifest.json`, both ignored by git.
   Without the manifest those 5 tests skip.
@@ -30,6 +30,7 @@ State of BinBench on 2026-12-10. Read this first, then `docs/architecture.md` an
 - Checksum modules: ME7, ME9.0, EDC15 (BMW DDE4), EDC16U (verify), EDC16C BMW DDE5 (verify and
   correct), EDC17 (verify).
 - DDE4 and DDE5 multimap code patches (Patches tab).
+- DTC editor: every fault path is editable — emissions blockouts removed, no locked paths.
 - Roadmap item 1: export gate, server-side change record, golden-fixture harness.
 - Roadmap item 2: map definitions validated before storage, append-only audit log
   (Versions → History), debug off in `.env.example`.
@@ -43,9 +44,8 @@ State of BinBench on 2026-12-10. Read this first, then `docs/architecture.md` an
 
 ## Known gaps
 
-- `docs/checksums.md` still says EDC16C has no module; DDE5 full reads (1.5 MB) now have one.
-- EDC16C35 2 MB reads have no checksum module: needs a stock read plus the same tune corrected by
-  a trusted tool.
+- EDC16C35 2 MB reads (PSA/Opel) have no checksum module: needs a stock read plus the same tune
+  corrected by a trusted tool. BMW DDE5 (1.5 MB) is covered by `Edc16cBmwChecksum`.
 - ME7 RSA re-signing uses a random key, so corrections are not byte-reproducible.
 - Detection runs at upload only: after a deploy, re-run detection on older files.
 
