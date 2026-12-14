@@ -1,6 +1,6 @@
 # Handover
 
-State of BinBench on 2026-12-10. Read this first, then `docs/architecture.md` and
+State of BinBench on 2026-12-15. Read this first, then `docs/architecture.md` and
 `docs/audit-and-roadmap.md`.
 
 ## Stack and hosting
@@ -12,8 +12,7 @@ State of BinBench on 2026-12-10. Read this first, then `docs/architecture.md` an
 
 ## Repository state
 
-- `main` is at `e546275`, two commits ahead of `origin/main` (docs refresh and the emissions
-  blockout removal); push when ready.
+- `main` is at `6a4bf5c`, level with `origin/main`.
 - Tests: 179 run, 174 pass, 5 skipped, 0 fail.
 - `gh` is not installed on the owner's Mac: open pull requests from the GitHub compare page.
 - Golden fixtures: real dumps in `test-fixtures/` with a local `manifest.json`, both ignored by git.
@@ -31,6 +30,10 @@ State of BinBench on 2026-12-10. Read this first, then `docs/architecture.md` an
   correct), EDC17 (verify).
 - DDE4 and DDE5 multimap code patches (Patches tab).
 - DTC editor: every fault path is editable — emissions blockouts removed, no locked paths.
+- One-click EGR / DPF / rear O₂ switch-off in the faults panel: bulk-hides the P-codes and sets
+  class/enable fields to their off values in one undo step, with a per-system restore. Data-driven
+  from each locator's `monitorSystems`/`offValue`, so it covers every supported family and any
+  future one automatically.
 - Roadmap item 1: export gate, server-side change record, golden-fixture harness.
 - Roadmap item 2: map definitions validated before storage, append-only audit log
   (Versions → History), debug off in `.env.example`.
