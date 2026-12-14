@@ -17,6 +17,12 @@
                 <div class="seg" role="group" aria-label="Filter">
                     <button v-for="f in filters" :key="f.id" :aria-pressed="filter === f.id" @click="filter = f.id">{{ f.label }}</button>
                 </div>
+                <div v-if="monitorGroups.length" class="flex items-center gap-3 border-l border-line pl-3">
+                    <span v-for="g in monitorGroups" :key="g.id" class="inline-flex items-center gap-1">
+                        <button class="btn btn-sm" :disabled="!switchable(g).length" :title="`Hide the code and switch off every ${g.label} fault path in one step. Undo with Ctrl/Cmd+Z.`" @click="switchOffSystem(g)">Switch off {{ g.label }}</button>
+                        <button v-if="touched(g).length" class="btn btn-quiet btn-sm" :title="`Put the original values back on every ${g.label} fault path`" @click="restoreSystem(g)"><Icon name="reset" :size="12" /></button>
+                    </span>
+                </div>
             </template>
         </div>
 
@@ -106,6 +112,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { hex } from '../lib/binary';
 import { useEditor } from '../stores/editor';
+import { toast } from '../lib/toast';
 import Icon from './Icon.vue';
 
 const ed = useEditor();
@@ -205,18 +212,52 @@ function hide(path) {
     write(path.codes.filter(used).map((c) => ({ address: c.address, size: dtc.value.codeSize, value: 0 })));
 }
 
-function switchOff(path) {
-    write([
+function offEntries(path) {
+    return [
         ...path.codes.filter(used).map((c) => ({ address: c.address, size: dtc.value.codeSize, value: 0 })),
         ...path.fields.filter((f) => f.offValue !== f.value).map((f) => ({ address: f.address, size: f.size, value: f.offValue })),
-    ]);
+    ];
+}
+
+function originalEntries(path) {
+    return [
+        ...path.codes.map((c) => ({ address: c.address, size: dtc.value.codeSize, value: c.value })),
+        ...path.fields.map((f) => ({ address: f.address, size: f.size, value: f.value })),
+    ];
+}
+
+function switchOff(path) {
+    write(offEntries(path));
 }
 
 function restore(path) {
-    write([
-        ...path.codes.map((c) => ({ address: c.address, size: dtc.value.codeSize, value: c.value })),
-        ...path.fields.map((f) => ({ address: f.address, size: f.size, value: f.value })),
-    ]);
+    write(originalEntries(path));
+}
+
+// One-click EGR / DPF / rear O₂ removal: switch off every fault path tagged with the
+// monitor in one undo step. Works for any family whose DTC locator reports the system.
+const monitorSystems = [
+    { id: 'egr', label: 'EGR' },
+    { id: 'dpf', label: 'DPF' },
+    { id: 'rear_o2', label: 'rear O₂' },
+];
+
+const monitorGroups = computed(() => monitorSystems
+    .map((s) => ({ ...s, rows: rows.value.filter((r) => r.path.monitorSystems?.includes(s.id)) }))
+    .filter((g) => g.rows.length));
+
+const switchable = (g) => g.rows.filter((r) => r.canSwitchOff && r.state !== 'off');
+const touched = (g) => g.rows.filter((r) => r.state !== 'active');
+
+function switchOffSystem(g) {
+    const targets = switchable(g);
+    write(targets.flatMap((r) => offEntries(r.path)));
+    toast(`Switched off ${targets.length} ${g.label} fault path${targets.length === 1 ? '' : 's'}. The ECU still reacts to the fault — undo with Ctrl/Cmd+Z.`);
+}
+
+function restoreSystem(g) {
+    write(touched(g).flatMap((r) => originalEntries(r.path)));
+    toast(`${g.label} fault paths restored to stock.`);
 }
 
 onMounted(async () => {
